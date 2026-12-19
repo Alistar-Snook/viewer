@@ -233,6 +233,12 @@ void LLFlycam::integrate(F32 delta_time)
     {
         constexpr F32 MAX_FORWARD_UP = 0.99985f; // cos(~1 degree)
         F32 up_z = (LLVector3::z_axis * mRotation).mV[VZ];
+        if (!mAllowRoll && fabsf(forward_up) > MAX_FORWARD_UP)
+        {
+            // Within a degree of vertical the up axis is (nearly) horizontal
+            // and its sign is just noise; without roll the camera is upright.
+            up_z = fabsf(up_z);
+        }
         F32 radius = sqrtf(forward_up * forward_up + up_z * up_z);
         if (radius > MAX_FORWARD_UP)
         {
