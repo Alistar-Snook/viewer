@@ -169,16 +169,10 @@ void LLFlycam::integrate(F32 delta_time)
     F32 angle;
     bool needs_renormalization = false;
 
-    // Before we adjust the rotation let's prepare precautions against Eulerian spinlock
-    LLVector3 forward = LLVector3::x_axis * mRotation;
-    F32 forward_up = forward.mV[VZ];
-    if (fabsf(forward_up) > 1.0f)
-    {
-        forward_up = forward_up / fabsf(forward_up);
-    }
-    F32 sin_pitch = sqrtf(1.0f - std::min(forward_up*forward_up, 1.0f));
-
     // Yaw
+    // Reduce yaw near the poles.
+    const F32 pre_yaw_forward_up = (LLVector3::x_axis * mRotation).mV[VZ];
+    const F32 sin_pitch = sqrtf(1.0f - std::min(pre_yaw_forward_up * pre_yaw_forward_up, 1.0f));
     angle = delta_time * mYawRate * (mView / DEFAULT_FIELD_OF_VIEW);
     angle *= std::max(sin_pitch, 0.1f);
     if (fabsf(angle) > 0.0f)
@@ -232,6 +226,7 @@ void LLFlycam::integrate(F32 delta_time)
     if (angle != 0.0f)
     {
         constexpr F32 MAX_FORWARD_UP = 0.99985f; // cos(~1 degree)
+        const F32 forward_up = (LLVector3::x_axis * mRotation).mV[VZ];
         F32 up_z = (LLVector3::z_axis * mRotation).mV[VZ];
         if (!mAllowRoll && fabsf(forward_up) > MAX_FORWARD_UP)
         {
