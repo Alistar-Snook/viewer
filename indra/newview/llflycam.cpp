@@ -221,16 +221,31 @@ void LLFlycam::integrate(F32 delta_time)
     // Note: we modulate pitch and yaw rates by view ratio
     // to make pitch and yaw work better when zoomed in close
     angle = delta_time * mPitchRate * (mView / DEFAULT_FIELD_OF_VIEW);
-    // Cap the per-frame step: the guard below only covers the direction toward
-    // the nearest pole, so a big step (high rate, wide view, low framerate)
-    // could otherwise flip the camera over the opposite pole.
-    constexpr F32 MAX_PITCH_STEP = 0.5f; // radians
-    angle = std::clamp(angle, -MAX_PITCH_STEP, MAX_PITCH_STEP);
-    // and avoid overshooting the vertical by using small angle approximation trick
-    F32 small_angle_approx_to_vertical = 1.0f - fabsf(forward_up);
-    if (angle != 0.0f
-            && !(forward_up > 0.0f && angle < -small_angle_approx_to_vertical)
-            && !(forward_up < 0.0f && angle > small_angle_approx_to_vertical))
+    // Keep forward about 1 degree short of straight up/down. Pitching by t turns
+    // forward within the plane of forward and the camera's up axis, so
+    //   forward_up(t) = radius * cos(phi + t)
+    // with phi/radius taken from the current forward_up and up axis. Staying
+    // short of vertical means keeping phi out of the arcs around 0 and pi.
+    // Clamp the step to the nearest arc edge rather than dropping it: the
+    // limit is then the same at any turn speed or framerate, and no step,
+    // however big, can flip the camera over a pole.
+    if (angle != 0.0f)
+    {
+        constexpr F32 MAX_FORWARD_UP = 0.99985f; // cos(~1 degree)
+        F32 up_z = (LLVector3::z_axis * mRotation).mV[VZ];
+        F32 radius = sqrtf(forward_up * forward_up + up_z * up_z);
+        if (radius > MAX_FORWARD_UP)
+        {
+            F32 phi = atan2f(up_z, forward_up);
+            F32 half_arc = acosf(std::min(MAX_FORWARD_UP / radius, 1.0f));
+            F32 lo = (phi >= 0.0f) ? half_arc : -(F_PI - half_arc);
+            F32 hi = (phi >= 0.0f) ? (F_PI - half_arc) : -half_arc;
+            // Starting inside an arc (e.g. entering flycam looking straight
+            // down): only moving out of it is allowed.
+            angle = std::clamp(phi + angle, std::min(lo, phi), std::max(hi, phi)) - phi;
+        }
+    }
+    if (angle != 0.0f)
     {
         LLQuaternion dQ;
         dQ.setAngleAxis(angle, 0.0f, 1.0f, 0.0f);
