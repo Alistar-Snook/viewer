@@ -62,7 +62,7 @@ void LLFlycam::setPitchRate(F32 pitch_rate)
 {
     // Note: this math expects pitch_rate to be in range [-1.0, 1.0]
     constexpr F32 PITCH_RATE_FACTOR = 0.75f;
-    mPitchRate = pitch_rate * mSpeedFactor * mTurnSpeedFactor * PITCH_RATE_FACTOR;
+    mPitchRate = pitch_rate * mSpeedFactor * mTurnSpeedFactor * mTurnModifier * PITCH_RATE_FACTOR;
 }
 
 
@@ -70,7 +70,7 @@ void LLFlycam::setYawRate(F32 yaw_rate)
 {
     // Note: this math expects yaw_rate to be in range [-1.0, 1.0]
     constexpr F32 YAW_RATE_FACTOR = 0.90f;
-    mYawRate = yaw_rate * mSpeedFactor * mTurnSpeedFactor * YAW_RATE_FACTOR;
+    mYawRate = yaw_rate * mSpeedFactor * mTurnSpeedFactor * mTurnModifier * YAW_RATE_FACTOR;
 }
 
 
@@ -78,7 +78,7 @@ void LLFlycam::setRollRate(F32 roll_rate)
 {
     // Note: this math expects roll_rate to be in range [-1.0, 1.0]
     constexpr F32 ROLL_RATE_FACTOR = 0.90f;
-    mRollRate = mAllowRoll ? roll_rate * mSpeedFactor * mTurnSpeedFactor * ROLL_RATE_FACTOR : 0.0f;
+    mRollRate = mAllowRoll ? roll_rate * mSpeedFactor * mTurnSpeedFactor * mTurnModifier * ROLL_RATE_FACTOR : 0.0f;
 }
 
 
@@ -91,6 +91,12 @@ void LLFlycam::setSpeedFactor(F32 speed_factor)
 void LLFlycam::setTurnSpeedFactor(F32 turn_speed_factor)
 {
     mTurnSpeedFactor = std::clamp(turn_speed_factor, MIN_FLYCAM_TURN_SPEED_FACTOR, MAX_FLYCAM_TURN_SPEED_FACTOR);
+}
+
+
+void LLFlycam::setTurnModifier(F32 turn_modifier)
+{
+    mTurnModifier = std::clamp(turn_modifier, FLYCAM_TURN_SLOW_MODIFIER, FLYCAM_TURN_FAST_MODIFIER);
 }
 
 

@@ -581,6 +581,10 @@ public:
     enum FlycamModifier : U32
     {
         FLYCAM_MODIFIER_ORBIT = 1u << 0,
+        // While held, scale Pan/Tilt/Roll down/up by a fixed factor on top of the
+        // turn speed factor (see LLAgentCamera::updateFlycam()). Both held cancel out.
+        FLYCAM_MODIFIER_TURN_SLOW = 1u << 1,
+        FLYCAM_MODIFIER_TURN_FAST = 1u << 2,
     };
 
     // Simulated mouse button actions (press-n-hold)

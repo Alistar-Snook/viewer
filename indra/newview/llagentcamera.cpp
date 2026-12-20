@@ -3026,6 +3026,9 @@ void LLAgentCamera::resetFlycamToCurrentView()
 void LLAgentCamera::toggleFlycam()
 {
     mUsingFlycam = !mUsingFlycam;
+    // Pending keyboard turn modifiers belong to the flycam session that
+    // issued them; don't let them leak into the next one.
+    mFlycamKeyboardModifiers = 0;
     if (mUsingFlycam)
     {
         resetFlycamToCurrentView();
@@ -3264,7 +3267,9 @@ void LLAgentCamera::updateFlycam(F32 delta_time)
     if (flycam_misc_actions & LLGameControl::FLYCAM_ACTION_ESCAPE)
     {
         // Bail out of FlyCam mode immediately; no point applying this frame's
-        // (about to be abandoned) flycam deltas below.
+        // (about to be abandoned) flycam deltas below. Drop pending keyboard turn
+        // modifiers too, so they can't carry over to the next flycam entry.
+        mFlycamKeyboardModifiers = 0;
         gAgent.resetToAvatarMode();
         return;
     }
@@ -3280,6 +3285,11 @@ void LLAgentCamera::updateFlycam(F32 delta_time)
     mFlycamKeyboardInput.fill(0.f);
     bool flycam_key_unroll_requested = mFlycamKeyboardUnrollRequested;
     mFlycamKeyboardUnrollRequested = false;
+
+    // Keyboard turn modifiers are level-triggered like the axes above; merge them
+    // with the controller's and clear once consumed.
+    flycam_modifiers |= mFlycamKeyboardModifiers;
+    mFlycamKeyboardModifiers = 0;
 
     // Unroll only undoes roll, and roll is already kept at zero every frame
     // (LLFlycam::setRollRate()/integrate()) whenever roll is disallowed, so
@@ -3391,10 +3401,19 @@ void LLAgentCamera::updateFlycam(F32 delta_time)
     }
 
     // Must precede setLinearVelocity()/setPitchRate()/setYawRate()/setRollRate():
-    // those setters apply mSpeedFactor/mTurnSpeedFactor/mAllowRoll immediately rather than at
-    // integrate() time.
+    // those setters apply mSpeedFactor/mTurnSpeedFactor/mTurnModifier/mAllowRoll
+    // immediately rather than at integrate() time.
     mFlycam.setSpeedFactor(LLGameControl::getSpeedFactor(LLGameControl::getModeName(LLGameControl::CONTROL_MODE_FLYCAM)));
     mFlycam.setTurnSpeedFactor(LLGameControl::getFlycamTurnSpeedFactor());
+    // Hold-to-slow / hold-to-boost; both held cancel out.
+    bool turn_slow = (flycam_modifiers & LLGameControl::FLYCAM_MODIFIER_TURN_SLOW) != 0;
+    bool turn_fast = (flycam_modifiers & LLGameControl::FLYCAM_MODIFIER_TURN_FAST) != 0;
+    F32 turn_modifier = 1.0f;
+    if (turn_slow != turn_fast)
+    {
+        turn_modifier = turn_slow ? FLYCAM_TURN_SLOW_MODIFIER : FLYCAM_TURN_FAST_MODIFIER;
+    }
+    mFlycam.setTurnModifier(turn_modifier);
     mFlycam.setAllowRoll(LLGameControl::isFlycamRollAllowed());
 
     LLVector3 linear_velocity(dolly_input, truck_input, flycam_inputs[LLGameControl::FLYCAM_BOOM]);

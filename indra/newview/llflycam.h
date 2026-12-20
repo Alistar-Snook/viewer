@@ -37,6 +37,9 @@ constexpr F32 DEFAULT_FLYCAM_SPEED_FACTOR = 1.0f;
 constexpr F32 MIN_FLYCAM_TURN_SPEED_FACTOR = 0.5f;
 constexpr F32 MAX_FLYCAM_TURN_SPEED_FACTOR = 4.0f;
 constexpr F32 DEFAULT_FLYCAM_TURN_SPEED_FACTOR = 1.0f;
+// Momentary turn modifier values (hold-to-slow / hold-to-boost), see setTurnModifier().
+constexpr F32 FLYCAM_TURN_SLOW_MODIFIER = 0.25f;
+constexpr F32 FLYCAM_TURN_FAST_MODIFIER = 2.0f;
 
 class LLFlycam
 {
@@ -79,6 +82,10 @@ public:
     // mSpeedFactor. Clamped to [MIN/MAX_FLYCAM_TURN_SPEED_FACTOR].
     void setTurnSpeedFactor(F32 turn_speed_factor);
     F32 getTurnSpeedFactor() const { return mTurnSpeedFactor; }
+
+    // Momentary multiplier on Pan/Tilt/Roll while a turn modifier key/button is
+    // held (1.0 otherwise). Clamped to [FLYCAM_TURN_SLOW/FAST_MODIFIER].
+    void setTurnModifier(F32 turn_modifier);
 
     // Orbit modifier: while engaged, position is re-derived every integrate()
     // from the camera's own (pitch/yaw-rotated) forward axis so the camera
@@ -129,6 +136,7 @@ protected:
     bool mAllowRoll { false };
     F32 mSpeedFactor { DEFAULT_FLYCAM_SPEED_FACTOR };
     F32 mTurnSpeedFactor { DEFAULT_FLYCAM_TURN_SPEED_FACTOR };
+    F32 mTurnModifier { 1.0f };
 
     // Orbit-in-progress state: see setOrbitEngaged()/setOrbitRadialRate() and
     // the orbit branch in integrate().

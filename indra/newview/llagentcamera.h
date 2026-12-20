@@ -206,6 +206,9 @@ public:
     void            updateFlycam(F32 delta_time);
     void            setFlycamKeyInput(U8 channel, F32 value) { mFlycamKeyboardInput[channel] = value; }
     void            setFlycamKeyUnroll(bool unroll) { mFlycamKeyboardUnrollRequested = unroll; }
+    // Level-triggered like setFlycamKeyInput(): OR in a FlycamModifier bit every
+    // frame its key is held; cleared once updateFlycam() consumes it.
+    void            setFlycamKeyTurnModifier(U32 modifier) { mFlycamKeyboardModifiers |= modifier; }
     // Snapshots the live LLViewerCamera transform into the flycam. Used both
     // when entering flycam (see toggleFlycam()) and whenever an input source
     // (e.g. the NDOF joystick regaining focus) needs to recalibrate its own
@@ -252,6 +255,7 @@ private:
     // which lives on LLViewerJoystick (mJoystickFlycamDelta/LastDelta).
     std::array<F32, LLGameControl::FLYCAM_NUM_CHANNELS> mFlycamKeyboardInput {};
     bool            mFlycamKeyboardUnrollRequested { false };
+    U32             mFlycamKeyboardModifiers { 0 };         // LLGameControl::FlycamModifier bits
 
     // updateFlycamCursorVisibility() state: mFlycamCursorHiding is true while
     // FlyCam cursor hiding is in effect, mFlycamCursorHidden while the cursor is

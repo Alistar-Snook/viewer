@@ -876,6 +876,9 @@ namespace
         // Resets straight back to Avatar mode (see AVATAR_ACTION_ESCAPE/
         // FLYCAM_ACTION_ESCAPE and LLAgent::resetToAvatarMode()).
         flycam_buttons["ESC"]             = "BUTTON_NONE";
+        // Unbound by default so the turn speed never changes unless asked to.
+        flycam_buttons["Turn slow"]       = "BUTTON_NONE";
+        flycam_buttons["Turn fast"]       = "BUTTON_NONE";
 
         LLSD flycam_axes_invert;
         flycam_axes_invert["Truck left/right"] = true;
@@ -2659,6 +2662,8 @@ namespace
     {
         static const std::map<std::string, U32> bridge = {
             { "Orbit", LLGameControl::FLYCAM_MODIFIER_ORBIT },
+            { "Turn slow", LLGameControl::FLYCAM_MODIFIER_TURN_SLOW },
+            { "Turn fast", LLGameControl::FLYCAM_MODIFIER_TURN_FAST },
         };
         return bridge;
     }

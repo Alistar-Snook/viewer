@@ -1319,6 +1319,14 @@
             name="Orbit"
             value="Orbit"/>
         <combo_box.item
+            label="Turn slow (hold)"
+            name="Turn slow"
+            value="Turn slow"/>
+        <combo_box.item
+            label="Turn fast (hold)"
+            name="Turn fast"
+            value="Turn fast"/>
+        <combo_box.item
             label="Dolly ↑"
             name="Dolly forward"
             value="Dolly forward"/>
