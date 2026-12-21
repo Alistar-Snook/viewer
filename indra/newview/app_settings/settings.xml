@@ -7256,6 +7256,105 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>RacingMarkerArrows</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: show arrows at the screen edge pointing to avatars in range that are not on screen</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>RacingMarkerEnabled</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: show labels, trails and arrows for nearby avatars (e.g. for vehicle races)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>RacingMarkerLabels</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: show a label with name and distance near each avatar</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>RacingMarkerMouselook</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: also show the overlay while in mouselook</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>RacingMarkerNameFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: name shown in labels (0 = none, 1 = username, 2 = display name)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>RacingMarkerNameMaxWidth</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: maximum width in pixels of the name in a label, longer names are cut with an ellipsis (0 = no limit)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>180</integer>
+    </map>
+    <key>RacingMarkerRange</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: range in meters</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>300.0</real>
+    </map>
+    <key>RacingMarkerTrail</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: draw a fading trail behind nearby avatars</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>RacingMarkerTrailSeconds</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: trail length in seconds</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>5.0</real>
+    </map>
     <key>RadioLandBrushAction</key>
     <map>
       <key>Comment</key>

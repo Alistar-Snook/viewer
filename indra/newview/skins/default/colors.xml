@@ -946,6 +946,18 @@
     name="blue"
     value="0 0 1 1"/>
 
+  <!--Racing marker colors -->
+
+  <color
+    name="RacingMarkerColor"
+    value="0.35 0.85 1 1"/>
+  <color
+    name="RacingMarkerFriendColor"
+    value="1 0.65 0.15 1"/>
+  <color
+    name="RacingMarkerAheadColor"
+    value="1 1 1 1"/>
+
   <!--Resize bar colors -->
 
   <color

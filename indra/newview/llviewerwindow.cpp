@@ -135,6 +135,7 @@
 #include "llpopupview.h"
 #include "llpreviewtexture.h"
 #include "llprogressview.h"
+#include "llracingmarker.h"
 #include "llresmgr.h"
 #include "llselectmgr.h"
 #include "llrootview.h"
@@ -2977,6 +2978,9 @@ void LLViewerWindow::draw()
 
         // Draw tool specific overlay on world
         LLToolMgr::getInstance()->getCurrentTool()->draw();
+
+        // Labels, trails and off-screen arrows for nearby avatars (optional)
+        LLRacingMarker::draw();
 
         if (gAgentCamera.isUsingFlycam() && LLGameControl::isFlycamCrosshairEnabled())
         {
