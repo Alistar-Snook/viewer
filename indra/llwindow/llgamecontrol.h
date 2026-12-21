@@ -572,6 +572,10 @@ public:
         FLYCAM_ACTION_UNROLL = 1u << 0,
         // FlyCam-mode counterpart of AVATAR_ACTION_ESCAPE above.
         FLYCAM_ACTION_ESCAPE = 1u << 1,
+        // Step the FlyCam turn speed factor to the next lower/higher preset
+        // (see stepFlycamTurnSpeedFactor()).
+        FLYCAM_ACTION_TURN_SPEED_DOWN = 1u << 2,
+        FLYCAM_ACTION_TURN_SPEED_UP   = 1u << 3,
     };
 
     // Level-triggered (held == asserted) FlyCam-mode modifiers, reported via
@@ -581,10 +585,6 @@ public:
     enum FlycamModifier : U32
     {
         FLYCAM_MODIFIER_ORBIT = 1u << 0,
-        // While held, scale Pan/Tilt/Roll down/up by a fixed factor on top of the
-        // turn speed factor (see LLAgentCamera::updateFlycam()). Both held cancel out.
-        FLYCAM_MODIFIER_TURN_SLOW = 1u << 1,
-        FLYCAM_MODIFIER_TURN_FAST = 1u << 2,
     };
 
     // Simulated mouse button actions (press-n-hold)
@@ -733,6 +733,12 @@ public:
     // Range [0.5, 4.0]; defaults to 1.0 when absent.
     static F32 getFlycamTurnSpeedFactor();
     static void setFlycamTurnSpeedFactor(F32 turn_speed_factor);
+
+    // Moves the FlyCam turn speed factor one preset up (direction > 0) or down
+    // (direction < 0) and returns the new value. Presets are fixed, so repeated
+    // presses always land on the same values; a value between presets (e.g. set
+    // with the slider) goes to the nearest preset in that direction.
+    static F32 stepFlycamTurnSpeedFactor(S32 direction);
 
     // FlyCam-only flag: whether a centered crosshair is drawn over the 3D view
     // while flycam is engaged (see LLViewerWindow::draw() /

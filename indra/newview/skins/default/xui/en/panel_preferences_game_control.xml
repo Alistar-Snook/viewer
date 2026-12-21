@@ -171,7 +171,7 @@
                 min_val="0.5"
                 max_val="4.0"
                 initial_value="1.0"
-                increment="0.1"
+                increment="0.05"
                 decimal_digits="2"
                 show_text="false"
                 tool_tip="FlyCam: extra multiplier for Pan/Tilt/Roll turn speed, applied on top of the Slow..Fast speed slider (0.5x to 4x). Only shown while editing FlyCam mappings."/>
@@ -1319,13 +1319,13 @@
             name="Orbit"
             value="Orbit"/>
         <combo_box.item
-            label="Turn slow (hold)"
-            name="Turn slow"
-            value="Turn slow"/>
+            label="Turn speed -"
+            name="Turn speed down"
+            value="Turn speed down"/>
         <combo_box.item
-            label="Turn fast (hold)"
-            name="Turn fast"
-            value="Turn fast"/>
+            label="Turn speed +"
+            name="Turn speed up"
+            value="Turn speed up"/>
         <combo_box.item
             label="Dolly ↑"
             name="Dolly forward"

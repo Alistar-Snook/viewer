@@ -112,26 +112,26 @@
          value="Flycam Unroll" />
     </rows>
     <rows
-     name="flycam_turn_slow"
-     value="flycam_turn_slow">
+     name="flycam_turn_speed_down"
+     value="flycam_turn_speed_down">
         <columns
          column="lst_action"
          font="SansSerif"
          halign="left"
          name="lst_action"
-         tool_tip="Turn slower while held"
-         value="Flycam Turn Slow" />
+         tool_tip="Step the flycam turn speed to the next lower preset"
+         value="Flycam Turn Speed -" />
     </rows>
     <rows
-     name="flycam_turn_fast"
-     value="flycam_turn_fast">
+     name="flycam_turn_speed_up"
+     value="flycam_turn_speed_up">
         <columns
          column="lst_action"
          font="SansSerif"
          halign="left"
          name="lst_action"
-         tool_tip="Turn faster while held"
-         value="Flycam Turn Fast" />
+         tool_tip="Step the flycam turn speed to the next higher preset"
+         value="Flycam Turn Speed +" />
     </rows>
     <rows
      name="toggle_flycam"
