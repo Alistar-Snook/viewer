@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <unordered_map>
 
 #include "SDL3/SDL.h"
@@ -673,6 +674,12 @@ namespace
     {
         return sanitizeFactor(value, TURN_SPEED_FACTOR_MIN, TURN_SPEED_FACTOR_MAX);
     }
+    // Fixed, ascending presets for LLGameControl::stepFlycamTurnSpeedFactor().
+    constexpr F32 TURN_SPEED_PRESETS[] = { 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f };
+    // The presets must span exactly the valid range.
+    static_assert(TURN_SPEED_PRESETS[0] == TURN_SPEED_FACTOR_MIN, "first preset must be the minimum");
+    static_assert(TURN_SPEED_PRESETS[std::size(TURN_SPEED_PRESETS) - 1] == TURN_SPEED_FACTOR_MAX,
+        "last preset must be the maximum");
     // FlyCam-only flag gating whether a centered crosshair is drawn over the
     // 3D view while flycam is engaged (see LLViewerWindow::draw()).
     // Absent/false means no crosshair is drawn.
@@ -879,6 +886,8 @@ namespace
         // Unbound by default so the turn speed never changes unless asked to.
         flycam_buttons["Turn slow"]       = "BUTTON_NONE";
         flycam_buttons["Turn fast"]       = "BUTTON_NONE";
+        flycam_buttons["Turn speed down"] = "BUTTON_NONE";
+        flycam_buttons["Turn speed up"]   = "BUTTON_NONE";
 
         LLSD flycam_axes_invert;
         flycam_axes_invert["Truck left/right"] = true;
@@ -2650,6 +2659,8 @@ namespace
         static const std::map<std::string, U32> bridge = {
             { "Unroll", LLGameControl::FLYCAM_ACTION_UNROLL },
             { "ESC",    LLGameControl::FLYCAM_ACTION_ESCAPE },
+            { "Turn speed down", LLGameControl::FLYCAM_ACTION_TURN_SPEED_DOWN },
+            { "Turn speed up",   LLGameControl::FLYCAM_ACTION_TURN_SPEED_UP },
         };
         return bridge;
     }
@@ -4028,6 +4039,40 @@ void LLGameControl::setFlycamTurnSpeedFactor(F32 turn_speed_factor)
     ensureGameControlSettings();
     g_gameControlSettings[GC_MODEMAPPINGS][GC_MODE_FLYCAM][GC_TURN_SPEED_FACTOR] = sanitizeTurnSpeedFactor(turn_speed_factor);
     // Read live each frame by LLAgentCamera::updateFlycam(); no rebuild needed.
+}
+
+// static
+F32 LLGameControl::stepFlycamTurnSpeedFactor(S32 direction)
+{
+    constexpr F32 EPSILON = 1e-4f;
+    const F32 current = getFlycamTurnSpeedFactor();
+    F32 result = current;
+    if (direction > 0)
+    {
+        result = TURN_SPEED_PRESETS[std::size(TURN_SPEED_PRESETS) - 1];
+        for (F32 preset : TURN_SPEED_PRESETS)
+        {
+            if (preset > current + EPSILON)
+            {
+                result = preset;
+                break;
+            }
+        }
+    }
+    else if (direction < 0)
+    {
+        result = TURN_SPEED_PRESETS[0];
+        for (auto it = std::rbegin(TURN_SPEED_PRESETS); it != std::rend(TURN_SPEED_PRESETS); ++it)
+        {
+            if (*it < current - EPSILON)
+            {
+                result = *it;
+                break;
+            }
+        }
+    }
+    setFlycamTurnSpeedFactor(result);
+    return getFlycamTurnSpeedFactor();
 }
 
 // static

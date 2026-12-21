@@ -33,13 +33,16 @@
 #include "llanimationstates.h"
 #include "llfloatercamera.h"
 #include "llfloaterreg.h"
+#include "llformat.h"
 #include "llhudmanager.h"
 #include "lljoystickbutton.h"
 #include "llmorphview.h"
 #include "llmoveview.h"
+#include "llnotificationsutil.h"
 #include "llselectmgr.h"
 #include "llsmoothstep.h"
 #include "lltoolmgr.h"
+#include "lltrans.h"
 #include "llviewercamera.h"
 #include "llviewercontrol.h"
 #include "llviewerjoystick.h"
@@ -3026,9 +3029,10 @@ void LLAgentCamera::resetFlycamToCurrentView()
 void LLAgentCamera::toggleFlycam()
 {
     mUsingFlycam = !mUsingFlycam;
-    // Pending keyboard turn modifiers belong to the flycam session that
+    // Pending keyboard turn speed requests belong to the flycam session that
     // issued them; don't let them leak into the next one.
     mFlycamKeyboardModifiers = 0;
+    mFlycamKeyboardTurnStepUp = mFlycamKeyboardTurnStepDown = false;
     if (mUsingFlycam)
     {
         resetFlycamToCurrentView();
@@ -3245,6 +3249,18 @@ void LLAgentCamera::applyNdofFlycamFrameDelta(const F32 local_delta[7],
     updateFlycamAvatarVisibility();
 }
 
+void LLAgentCamera::setFlycamKeyTurnStep(S32 direction)
+{
+    if (direction > 0)
+    {
+        mFlycamKeyboardTurnStepUp = true;
+    }
+    else if (direction < 0)
+    {
+        mFlycamKeyboardTurnStepDown = true;
+    }
+}
+
 //-----------------------------------------------------------------------------
 // updateFlycam()
 //-----------------------------------------------------------------------------
@@ -3268,8 +3284,9 @@ void LLAgentCamera::updateFlycam(F32 delta_time)
     {
         // Bail out of FlyCam mode immediately; no point applying this frame's
         // (about to be abandoned) flycam deltas below. Drop pending keyboard turn
-        // modifiers too, so they can't carry over to the next flycam entry.
+        // speed requests too, so they can't fire on the next flycam entry.
         mFlycamKeyboardModifiers = 0;
+        mFlycamKeyboardTurnStepUp = mFlycamKeyboardTurnStepDown = false;
         gAgent.resetToAvatarMode();
         return;
     }
@@ -3290,6 +3307,27 @@ void LLAgentCamera::updateFlycam(F32 delta_time)
     // with the controller's and clear once consumed.
     flycam_modifiers |= mFlycamKeyboardModifiers;
     mFlycamKeyboardModifiers = 0;
+
+    // Turn speed preset steps: one per press. Both requested in the same frame
+    // cancel out. The new value is saved (so the Preferences slider shows it)
+    // and announced, since the change would otherwise be invisible.
+    bool turn_step_up = mFlycamKeyboardTurnStepUp
+        || (flycam_misc_actions & LLGameControl::FLYCAM_ACTION_TURN_SPEED_UP);
+    bool turn_step_down = mFlycamKeyboardTurnStepDown
+        || (flycam_misc_actions & LLGameControl::FLYCAM_ACTION_TURN_SPEED_DOWN);
+    mFlycamKeyboardTurnStepUp = mFlycamKeyboardTurnStepDown = false;
+    if (turn_step_up != turn_step_down)
+    {
+        F32 turn_speed = LLGameControl::stepFlycamTurnSpeedFactor(turn_step_up ? 1 : -1);
+        LLGameControl::saveToSettings();
+        LLSD args;
+        args["SPEED"] = llformat("%g", turn_speed);
+        LLSD tip_args;
+        tip_args["MESSAGE"] = LLTrans::getString("FlycamTurnSpeed", args);
+        // Replace the previous tip instead of stacking one toast per press.
+        LLNotificationsUtil::cancel(mFlycamTurnSpeedTip);
+        mFlycamTurnSpeedTip = LLNotificationsUtil::add("SystemMessageTip", tip_args);
+    }
 
     // Unroll only undoes roll, and roll is already kept at zero every frame
     // (LLFlycam::setRollRate()/integrate()) whenever roll is disallowed, so

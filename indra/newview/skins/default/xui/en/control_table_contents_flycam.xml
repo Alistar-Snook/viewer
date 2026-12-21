@@ -134,6 +134,28 @@
          value="Flycam Turn Fast" />
     </rows>
     <rows
+     name="flycam_turn_speed_down"
+     value="flycam_turn_speed_down">
+        <columns
+         column="lst_action"
+         font="SansSerif"
+         halign="left"
+         name="lst_action"
+         tool_tip="Step the flycam turn speed to the next lower preset"
+         value="Flycam Turn Speed -" />
+    </rows>
+    <rows
+     name="flycam_turn_speed_up"
+     value="flycam_turn_speed_up">
+        <columns
+         column="lst_action"
+         font="SansSerif"
+         halign="left"
+         name="lst_action"
+         tool_tip="Step the flycam turn speed to the next higher preset"
+         value="Flycam Turn Speed +" />
+    </rows>
+    <rows
      name="toggle_flycam"
      value="toggle_flycam">
         <columns

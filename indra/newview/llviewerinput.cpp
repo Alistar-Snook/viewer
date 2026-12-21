@@ -408,6 +408,17 @@ bool flycam_turn_modifier_key(const LLKeyPressState& s)
     return true;
 }
 
+// One turn speed preset step per key press (edge only, no auto-repeat).
+template <S32 DIRECTION>
+bool flycam_turn_step_key(const LLKeyPressState& s)
+{
+    if (KEYSTATE_DOWN == s.mState)
+    {
+        gAgent.setFlycamKeyTurnStep(DIRECTION);
+    }
+    return true;
+}
+
 bool camera_spin_around_ccw( const LLKeyPressState& s )
 {
     if( KEYSTATE_UP == s.mState ) return true;
@@ -1134,6 +1145,8 @@ REGISTER_KEYBOARD_ACTION("flycam_roll_right", (flycam_axis_key<LLGameControl::FL
 REGISTER_KEYBOARD_ACTION("flycam_unroll", flycam_unroll_key);
 REGISTER_KEYBOARD_ACTION("flycam_turn_slow", (flycam_turn_modifier_key<LLGameControl::FLYCAM_MODIFIER_TURN_SLOW>));
 REGISTER_KEYBOARD_ACTION("flycam_turn_fast", (flycam_turn_modifier_key<LLGameControl::FLYCAM_MODIFIER_TURN_FAST>));
+REGISTER_KEYBOARD_ACTION("flycam_turn_speed_down", (flycam_turn_step_key<-1>));
+REGISTER_KEYBOARD_ACTION("flycam_turn_speed_up", (flycam_turn_step_key<1>));
 REGISTER_KEYBOARD_ACTION("game_control_button_0", game_control_button<0>);
 REGISTER_KEYBOARD_ACTION("game_control_button_1", game_control_button<1>);
 REGISTER_KEYBOARD_ACTION("game_control_button_2", game_control_button<2>);

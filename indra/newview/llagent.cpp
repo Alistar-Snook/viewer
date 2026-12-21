@@ -5421,6 +5421,11 @@ void LLAgent::setFlycamKeyTurnModifier(U32 modifier)
     gAgentCamera.setFlycamKeyTurnModifier(modifier);
 }
 
+void LLAgent::setFlycamKeyTurnStep(S32 direction)
+{
+    gAgentCamera.setFlycamKeyTurnStep(direction);
+}
+
 bool LLAgent::isCameraExternallyDriven() const
 {
     // Both flycam input sources now share one toggle state on LLAgentCamera --
