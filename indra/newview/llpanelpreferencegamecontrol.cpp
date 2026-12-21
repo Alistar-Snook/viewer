@@ -1028,17 +1028,6 @@ void LLPanelPreferenceGameControl::draw()
             updateAutoCalibration();
         }
     }
-    // The Turn speed can also be stepped by key/button while this panel is open:
-    // follow it. Dragging the slider already commits every move, so this is a
-    // no-op then.
-    if (mSliderTurnSpeed && mSliderTurnSpeed->getVisible())
-    {
-        F32 turn_speed = LLGameControl::getFlycamTurnSpeedFactor();
-        if (fabsf((F32)mSliderTurnSpeed->getValue().asReal() - turn_speed) > 1e-4f)
-        {
-            mSliderTurnSpeed->setValue(turn_speed);
-        }
-    }
     if (sSelectedCombobox && sSelectedGrid && sSelectedRow >= 0 && sSelectedCol >= 0)
     {
         LLRect current_rect = computeCellScreenRect(sSelectedGrid, sSelectedCombobox->getParent(), sSelectedRow, sSelectedCol);
