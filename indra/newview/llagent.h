@@ -549,6 +549,7 @@ public:
 
     void setFlycamKeyInput(U8 channel, F32 value);
     void setFlycamKeyUnroll(bool unroll);
+    void setFlycamKeyTurnStep(S32 direction);
 
 private:
 
