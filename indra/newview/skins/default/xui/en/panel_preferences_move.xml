@@ -302,98 +302,103 @@
    name="sound_on_collisions"
    top_pad="10"
    width="200" />
-  <!-- Racing marker: free column on the right of the camera and keyboard sections -->
-  <check_box
-   control_name="RacingMarkerEnabled"
+  <!-- Racing marker: free column on the right of the camera section. It must stay above the
+       keyboard section, whose (translated) labels can be long. -->
+  <combo_box
+   control_name="RacingMarkerMode"
    follows="left|top"
-   height="16"
-   label="Racing marker"
+   height="20"
+   label="Racing:"
+   label_width="42"
    layout="topleft"
-   left="345"
-   name="racing_marker_enabled"
-   tool_tip="Show names, distances, trails and arrows for nearby avatars, useful for vehicle races"
-   top="10"
-   width="165" />
-  <check_box
+   left="355"
+   name="racing_marker_mode"
+   tool_tip="Racing marker: show names, distances, trails and arrows for nearby avatars, useful for vehicle races"
+   top="6"
+   width="155">
+    <combo_box.item
+     label="Off"
+     name="off"
+     value="0"/>
+    <combo_box.item
+     label="Third person"
+     name="third_person"
+     value="1"/>
+    <combo_box.item
+     label="Third + mouselook"
+     name="third_person_mouselook"
+     value="2"/>
+  </combo_box>
+  <combo_box
    control_name="RacingMarkerLabels"
-   enabled_control="RacingMarkerEnabled"
+   enabled_control="RacingMarkerMode"
    follows="left|top"
-   height="16"
-   label="Labels near avatars"
+   height="20"
+   label="Labels:"
+   label_width="42"
    layout="topleft"
    left="355"
    name="racing_marker_labels"
-   top_pad="4"
-   width="155" />
-  <combo_box
-   control_name="RacingMarkerNameFormat"
-   enabled_control="RacingMarkerEnabled"
-   follows="left|top"
-   height="20"
-   label="Name:"
-   label_width="40"
-   layout="topleft"
-   left="355"
-   name="racing_marker_name_format"
-   top_pad="4"
+   tool_tip="Label near each avatar: the distance, with or without the name"
+   top_pad="2"
    width="155">
+    <combo_box.item
+     label="Off"
+     name="off"
+     value="0"/>
+    <combo_box.item
+     label="Distance only"
+     name="distance"
+     value="1"/>
     <combo_box.item
      label="Username"
      name="username"
-     value="1"/>
+     value="2"/>
     <combo_box.item
      label="Display name"
      name="display_name"
+     value="3"/>
+  </combo_box>
+  <combo_box
+   control_name="RacingMarkerExtras"
+   enabled_control="RacingMarkerMode"
+   follows="left|top"
+   height="20"
+   label="Extras:"
+   label_width="42"
+   layout="topleft"
+   left="355"
+   name="racing_marker_extras"
+   tool_tip="Trail behind avatars, and arrows at the screen edge pointing to avatars that are not on screen"
+   top_pad="2"
+   width="155">
+    <combo_box.item
+     label="Trail and arrows"
+     name="trail_arrows"
+     value="3"/>
+    <combo_box.item
+     label="Trail only"
+     name="trail"
+     value="1"/>
+    <combo_box.item
+     label="Arrows only"
+     name="arrows"
      value="2"/>
     <combo_box.item
-     label="No name"
+     label="None"
      name="none"
      value="0"/>
   </combo_box>
-  <check_box
-   control_name="RacingMarkerTrail"
-   enabled_control="RacingMarkerEnabled"
-   follows="left|top"
-   height="16"
-   label="Trail behind avatars"
-   layout="topleft"
-   left="355"
-   name="racing_marker_trail"
-   top_pad="4"
-   width="155" />
-  <check_box
-   control_name="RacingMarkerArrows"
-   enabled_control="RacingMarkerEnabled"
-   follows="left|top"
-   height="16"
-   label="Off-screen arrows"
-   layout="topleft"
-   left="355"
-   name="racing_marker_arrows"
-   tool_tip="Arrows at the screen edge point to avatars within range that are not on screen, for example behind you"
-   top_pad="4"
-   width="155" />
-  <check_box
-   control_name="RacingMarkerMouselook"
-   enabled_control="RacingMarkerEnabled"
-   follows="left|top"
-   height="16"
-   label="Also in mouselook"
-   layout="topleft"
-   left="355"
-   name="racing_marker_mouselook"
-   top_pad="4"
-   width="155" />
   <slider
    can_edit_text="true"
    control_name="RacingMarkerRange"
    decimal_digits="0"
-   enabled_control="RacingMarkerEnabled"
+   enabled_control="RacingMarkerMode"
    follows="left|top"
    height="16"
    increment="10"
    label="Range (m):"
-   label_width="60"
+   label_width="58"
    layout="topleft"
    left="355"
    max_val="500"
@@ -406,12 +411,12 @@
    can_edit_text="true"
    control_name="RacingMarkerTrailSeconds"
    decimal_digits="0"
-   enabled_control="RacingMarkerEnabled"
+   enabled_control="RacingMarkerMode"
    follows="left|top"
    height="16"
    increment="1"
    label="Trail (s):"
-   label_width="60"
+   label_width="58"
    layout="topleft"
    left="355"
    max_val="30"

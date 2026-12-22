@@ -7256,60 +7256,38 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>RacingMarkerArrows</key>
+    <key>RacingMarkerExtras</key>
     <map>
       <key>Comment</key>
-      <string>Racing marker: show arrows at the screen edge pointing to avatars in range that are not on screen</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>RacingMarkerEnabled</key>
-    <map>
-      <key>Comment</key>
-      <string>Racing marker: show labels, trails and arrows for nearby avatars (e.g. for vehicle races)</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>RacingMarkerLabels</key>
-    <map>
-      <key>Comment</key>
-      <string>Racing marker: show a label with name and distance near each avatar</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>RacingMarkerMouselook</key>
-    <map>
-      <key>Comment</key>
-      <string>Racing marker: also show the overlay while in mouselook</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>RacingMarkerNameFormat</key>
-    <map>
-      <key>Comment</key>
-      <string>Racing marker: name shown in labels (0 = none, 1 = username, 2 = display name)</string>
+      <string>Racing marker: what else is drawn besides labels (bit mask: 1 = trail behind avatars, 2 = arrows for avatars that are off screen)</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
       <string>S32</string>
       <key>Value</key>
+      <integer>3</integer>
+    </map>
+    <key>RacingMarkerLabels</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: labels near avatars (0 = off, 1 = distance only, 2 = username and distance, 3 = display name and distance)</string>
+      <key>Persist</key>
       <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>2</integer>
+    </map>
+    <key>RacingMarkerMode</key>
+    <map>
+      <key>Comment</key>
+      <string>Racing marker: overlay for nearby avatars, e.g. for vehicle races (0 = off, 1 = third person, 2 = third person and mouselook)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>0</integer>
     </map>
     <key>RacingMarkerNameMaxWidth</key>
     <map>
@@ -7332,17 +7310,6 @@
       <string>F32</string>
       <key>Value</key>
       <real>300.0</real>
-    </map>
-    <key>RacingMarkerTrail</key>
-    <map>
-      <key>Comment</key>
-      <string>Racing marker: draw a fading trail behind nearby avatars</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>RacingMarkerTrailSeconds</key>
     <map>

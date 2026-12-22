@@ -69,12 +69,28 @@ namespace
     };
     std::map<LLUUID, AvatarState> sAvatars;
 
-    // Name format values of the RacingMarkerNameFormat setting
-    enum ENameFormat
+    // Values of the RacingMarkerMode setting
+    enum EMode
     {
-        NAME_NONE = 0,
-        NAME_USERNAME = 1,
-        NAME_DISPLAY_NAME = 2
+        MODE_OFF = 0,
+        MODE_THIRD_PERSON = 1,
+        MODE_THIRD_PERSON_AND_MOUSELOOK = 2
+    };
+
+    // Values of the RacingMarkerLabels setting
+    enum ELabels
+    {
+        LABELS_OFF = 0,
+        LABELS_DISTANCE = 1,
+        LABELS_USERNAME = 2,
+        LABELS_DISPLAY_NAME = 3
+    };
+
+    // Bits of the RacingMarkerExtras setting
+    enum EExtras
+    {
+        EXTRA_TRAIL = 1,
+        EXTRA_ARROWS = 2
     };
 
     // Off-screen arrow geometry, in UI pixels
@@ -121,22 +137,22 @@ namespace
     }
 
     // Builds "name, 12.3m" (or just the distance) for an avatar.
-    std::string make_label(const LLUUID& id, AvatarState& state, F32 distance, S32 name_format, S32 name_max_width)
+    std::string make_label(const LLUUID& id, AvatarState& state, F32 distance, S32 labels, S32 name_max_width)
     {
         const std::string distance_text = llformat("%.1fm", distance);
-        if (name_format == NAME_NONE)
+        if (labels == LABELS_DISTANCE)
         {
             return distance_text;
         }
 
-        if (!state.mNameResolved || state.mNameFormat != name_format || state.mNameMaxWidth != name_max_width)
+        if (!state.mNameResolved || state.mNameFormat != labels || state.mNameMaxWidth != name_max_width)
         {
             std::string name;
             LLAvatarName avatar_name;
             const bool resolved = LLAvatarNameCache::get(id, &avatar_name);
             if (resolved)
             {
-                name = (name_format == NAME_DISPLAY_NAME) ? avatar_name.getDisplayName(true)
+                name = (labels == LABELS_DISPLAY_NAME) ? avatar_name.getDisplayName(true)
                                                           : avatar_name.getUserName(true);
             }
             else
@@ -156,7 +172,7 @@ namespace
                 }
             }
             state.mName = name;
-            state.mNameFormat = name_format;
+            state.mNameFormat = labels;
             state.mNameMaxWidth = name_max_width;
             // Until the name arrives from the cache, ask again on the next frame.
             state.mNameResolved = resolved;
@@ -168,19 +184,19 @@ namespace
 // static
 void LLRacingMarker::draw()
 {
-    static LLCachedControl<bool> enabled(gSavedSettings, "RacingMarkerEnabled", false);
-    static LLCachedControl<bool> in_mouselook(gSavedSettings, "RacingMarkerMouselook", true);
+    static LLCachedControl<S32> mode(gSavedSettings, "RacingMarkerMode", MODE_OFF);
     static LLCachedControl<F32> range(gSavedSettings, "RacingMarkerRange", 300.f);
-    static LLCachedControl<bool> show_labels(gSavedSettings, "RacingMarkerLabels", true);
-    static LLCachedControl<S32> name_format(gSavedSettings, "RacingMarkerNameFormat", NAME_USERNAME);
+    static LLCachedControl<S32> labels(gSavedSettings, "RacingMarkerLabels", LABELS_USERNAME);
     static LLCachedControl<S32> name_max_width(gSavedSettings, "RacingMarkerNameMaxWidth", 180);
-    static LLCachedControl<bool> show_trail(gSavedSettings, "RacingMarkerTrail", true);
+    static LLCachedControl<S32> extras(gSavedSettings, "RacingMarkerExtras", EXTRA_TRAIL | EXTRA_ARROWS);
     static LLCachedControl<F32> trail_seconds(gSavedSettings, "RacingMarkerTrailSeconds", 5.f);
-    static LLCachedControl<bool> show_arrows(gSavedSettings, "RacingMarkerArrows", true);
 
-    const bool active = enabled
+    const bool show_labels = labels != LABELS_OFF;
+    const bool show_trail = (extras & EXTRA_TRAIL) != 0;
+    const bool show_arrows = (extras & EXTRA_ARROWS) != 0;
+    const bool active = mode != MODE_OFF
         && gPipeline.hasRenderDebugFeatureMask(LLPipeline::RENDER_DEBUG_FEATURE_UI)
-        && (in_mouselook || !gAgentCamera.cameraMouselook());
+        && (mode == MODE_THIRD_PERSON_AND_MOUSELOOK || !gAgentCamera.cameraMouselook());
     if (!active)
     {
         if (!sAvatars.empty())
@@ -307,7 +323,7 @@ void LLRacingMarker::draw()
         std::string label;
         if (show_labels)
         {
-            label = make_label(id, state, (F32)(target_global - my_pos).magVec(), name_format, name_max_width);
+            label = make_label(id, state, (F32)(target_global - my_pos).magVec(), labels, name_max_width);
         }
 
         // On screen: the label floats just above the head.
