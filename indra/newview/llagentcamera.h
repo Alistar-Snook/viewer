@@ -34,6 +34,7 @@
 #include "llgamecontrol.h"          // LLGameControl::FLYCAM_NUM_CHANNELS
 #include "llhudeffectlookat.h"      // EPointAtType
 #include "llhudeffectpointat.h"     // ELookAtType
+#include "llnotificationptr.h"
 
 class LLPickInfo;
 class LLVOAvatarSelf;
@@ -206,6 +207,8 @@ public:
     void            updateFlycam(F32 delta_time);
     void            setFlycamKeyInput(U8 channel, F32 value) { mFlycamKeyboardInput[channel] = value; }
     void            setFlycamKeyUnroll(bool unroll) { mFlycamKeyboardUnrollRequested = unroll; }
+    // One-shot like setFlycamKeyUnroll(): request one turn speed preset step.
+    void            setFlycamKeyTurnStep(S32 direction);
     // Snapshots the live LLViewerCamera transform into the flycam. Used both
     // when entering flycam (see toggleFlycam()) and whenever an input source
     // (e.g. the NDOF joystick regaining focus) needs to recalibrate its own
@@ -252,6 +255,9 @@ private:
     // which lives on LLViewerJoystick (mJoystickFlycamDelta/LastDelta).
     std::array<F32, LLGameControl::FLYCAM_NUM_CHANNELS> mFlycamKeyboardInput {};
     bool            mFlycamKeyboardUnrollRequested { false };
+    bool            mFlycamKeyboardTurnStepUp { false };
+    bool            mFlycamKeyboardTurnStepDown { false };
+    LLNotificationPtr mFlycamTurnSpeedTip;  // last turn speed toast, replaced on the next step
 
     // updateFlycamCursorVisibility() state: mFlycamCursorHiding is true while
     // FlyCam cursor hiding is in effect, mFlycamCursorHidden while the cursor is
