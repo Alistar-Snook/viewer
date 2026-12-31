@@ -838,6 +838,8 @@ public:
     bool mContextMenuSelect = false;
     // Set while re-building a selection that was local-only, so it stays local.
     bool mKeepLocalOnly = false;
+    // Set while a selection is removed only to be added again.
+    bool mRebuildingSelection = false;
 
     bool hasLocalOnlySelection();
     // Turn a local-only selection into a real one (Edit, Edit PBR material,
@@ -854,6 +856,9 @@ private:
     // Root whose real selection is to be released when its properties arrive.
     LLUUID mReleaseAfterProperties;
     void releaseSimSelection();
+    void cancelPendingRelease(const LLViewerObject* removed);
+    // Creators of those vehicles. A local-only selection cannot request them.
+    std::map<LLUUID, LLUUID> mKnownCreators;
 
     // Custom Touch and Sit texts, by object. Only a real selection delivers
     // them, so they are kept for later local-only selections.

@@ -519,6 +519,7 @@ void LLSelectMgr::rememberActionNames(const LLUUID& id, const std::string& touch
         mActionNames.clear();
         // Allow one real selection again, or these texts would never return.
         mTextSelectionDone.clear();
+        mKnownCreators.clear();
     }
     mActionNames[id] = std::make_pair(touch_name, sit_name);
 }
@@ -1018,6 +1019,12 @@ void LLSelectMgr::deselectObjectAndFamily(LLViewerObject* object, bool send_to_s
     // Collect all of the objects, and remove them
     std::vector<LLViewerObject*> objects;
 
+    // Read before moving to the root: a seated avatar can have a node while the
+    // vehicle it sits on has none.
+    LLSelectNode* given_node = mSelectedObjects->findNode(object);
+    bool local_only = given_node && given_node->mLocalOnly;
+    bool real = given_node && !given_node->mLocalOnly;
+
     if (include_entire_object)
     {
         // Since we're selecting a family, start at the root, but
@@ -1042,11 +1049,24 @@ void LLSelectMgr::deselectObjectAndFamily(LLViewerObject* object, bool send_to_s
     }
 
     object->addThisAndAllChildren(objects);
-    LLSelectNode* root_node = mSelectedObjects->findNode(object);
-    const bool local_only = root_node && root_node->mLocalOnly;
+    for (LLViewerObject* objectp : objects)
+    {
+        if (LLSelectNode* node = mSelectedObjects->findNode(objectp))
+        {
+            local_only |= node->mLocalOnly;
+            real |= !node->mLocalOnly;
+        }
+    }
     remove(objects);
 
-    if (!send_to_sim || local_only) return;
+    if (!send_to_sim) return;
+
+    // Nothing to tell the simulator, unless something here was selected there.
+    if (local_only && !real)
+    {
+        updatePointAt();
+        return;
+    }
 
     //-----------------------------------------------------------
     // Inform simulator of deselection
@@ -1656,6 +1676,7 @@ void LLSelectMgr::remove(std::vector<LLViewerObject*>& objects)
         LLSelectNode* nodep = mSelectedObjects->findNode(objectp);
         if (nodep)
         {
+            cancelPendingRelease(objectp);
             objectp->setSelected(false);
             mSelectedObjects->removeNode(nodep);
             nodep = NULL;
@@ -1665,6 +1686,16 @@ void LLSelectMgr::remove(std::vector<LLViewerObject*>& objects)
     dialog_refresh_all();
 }
 
+
+// A release waiting for properties must not reach a later selection of the same
+// vehicle. A rebuild removes and adds it again, so it does not count.
+void LLSelectMgr::cancelPendingRelease(const LLViewerObject* removed)
+{
+    if (!mRebuildingSelection && removed->getID() == mReleaseAfterProperties)
+    {
+        mReleaseAfterProperties.setNull();
+    }
+}
 
 //-----------------------------------------------------------------------------
 // remove() - a single object
@@ -1682,6 +1713,7 @@ void LLSelectMgr::remove(LLViewerObject *objectp, S32 te, bool undoable)
     if ((objectp->getNumTEs() <= 0) || (te == SELECT_ALL_TES))
     {
         // Remove all faces (or the object doesn't have faces) so remove the node
+        cancelPendingRelease(objectp);
         mSelectedObjects->removeNode(nodep);
         nodep = NULL;
         objectp->setSelected( false );
@@ -6157,6 +6189,10 @@ void LLSelectMgr::processObjectProperties(LLMessageSystem* msg, void** user_data
         std::string sit_name;
         msg->getStringFast(_PREHASH_ObjectData, _PREHASH_SitName, sit_name, i);
         LLSelectMgr::getInstance()->rememberActionNames(id, touch_name, sit_name);
+        if (LLSelectMgr::getInstance()->mTextSelectionDone.count(id))
+        {
+            LLSelectMgr::getInstance()->mKnownCreators[id] = creator_id;
+        }
 
         //unpack TE IDs
         uuid_vec_t texture_ids;
@@ -6387,8 +6423,15 @@ void LLSelectMgr::processObjectPropertiesFamily(LLMessageSystem* msg, void** use
     if (local_node && local_node->mLocalOnly)
     {
         local_node->mValid = true;
-        // This reply has no creator: keep the one a real selection delivered.
-        const LLUUID creator = local_node->mPermissions->getCreator();
+        // This reply has no creator: keep the one a real selection delivered,
+        // on this node or an earlier one.
+        LLUUID creator = local_node->mPermissions->getCreator();
+        const auto& creators = LLSelectMgr::getInstance()->mKnownCreators;
+        auto known = creators.find(id);
+        if (creator.isNull() && known != creators.end())
+        {
+            creator = known->second;
+        }
         local_node->mPermissions->init(creator, owner_id, last_owner_id, group_id);
         local_node->mPermissions->initMasks(base_mask, owner_mask, everyone_mask, group_mask, next_owner_mask);
         local_node->mSaleInfo = sale_info;
