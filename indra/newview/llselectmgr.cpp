@@ -447,6 +447,131 @@ void LLSelectMgr::overrideAvatarUpdates()
     }
 }
 
+// Somebody else's vehicle (physical and occupied) that this agent can neither
+// move nor modify.
+bool LLSelectMgr::isProtectedVehicle(LLViewerObject* root) const
+{
+    if (!root || !root->flagUsePhysics()) return false;
+    if (root->permYouOwner() || root->permMove() || root->permModify()) return false;
+
+    // Speed is not tested: a vehicle at the start line or in a slow corner
+    // must be protected too.
+    return root->isSeat();
+}
+
+// True for a right-click on a protected vehicle that has already had its one
+// real selection, and for every right-click on the avatars seated on it or on
+// what they wear.
+bool LLSelectMgr::isLocalOnlyCandidate(LLViewerObject* object) const
+{
+    if (!object) return false;
+    if (mKeepLocalOnly) return true;
+    if (!mContextMenuSelect) return false;
+
+    // For an attachment, look at what the wearer is sitting on.
+    if (object->isAttachment())
+    {
+        while (object && !object->isAvatar())
+        {
+            object = (LLViewerObject*)object->getParent();
+        }
+        if (!object) return false;
+    }
+    // Right-clicks on your own avatar and attachments are left as before.
+    if (object->isAvatar() && object->getID() == gAgent.getID()) return false;
+
+    // For a seated avatar this is the root of the vehicle. A standing avatar is
+    // its own root and is not a seat.
+    LLViewerObject* root = object->getRootEdit();
+    if (!isProtectedVehicle(root)) return false;
+
+    // One real selection per vehicle gets its Touch and Sit texts. Avatars and
+    // attachments have none to get.
+    if (!object->isAvatar() && !mTextSelectionDone.count(root->getID())) return false;
+
+    // No exemption for estate or land rights: opening the context menu never
+    // stops a vehicle. Moderators can still stop it by choosing Edit.
+    return true;
+}
+
+bool LLSelectMgr::hasLocalOnlySelection()
+{
+    for (LLObjectSelection::iterator iter = mSelectedObjects->begin(); iter != mSelectedObjects->end(); ++iter)
+    {
+        if ((*iter)->mLocalOnly) return true;
+    }
+    return false;
+}
+
+void LLSelectMgr::rememberActionNames(const LLUUID& id, const std::string& touch_name, const std::string& sit_name)
+{
+    // Keeps memory bounded over a long session.
+    constexpr size_t MAX_REMEMBERED = 1000;
+
+    if (touch_name.empty() && sit_name.empty())
+    {
+        // The object no longer has custom texts.
+        mActionNames.erase(id);
+        return;
+    }
+    if (mActionNames.size() >= MAX_REMEMBERED && !mActionNames.count(id))
+    {
+        mActionNames.clear();
+        // Allow one real selection again, or these texts would never return.
+        mTextSelectionDone.clear();
+    }
+    mActionNames[id] = std::make_pair(touch_name, sit_name);
+}
+
+void LLSelectMgr::promoteLocalSelection()
+{
+    // The user wants a real selection now, so do not release it.
+    mReleaseAfterProperties.setNull();
+
+    if (!hasLocalOnlySelection()) return;
+
+    for (LLObjectSelection::iterator iter = mSelectedObjects->begin(); iter != mSelectedObjects->end(); ++iter)
+    {
+        (*iter)->mLocalOnly = false;
+        if (LLViewerObject* object = (*iter)->getObject())
+        {
+            object->setSelectedLocallyOnly(false);
+        }
+    }
+    sendSelect();
+}
+
+//-----------------------------------------------------------------------------
+// Deselect on the simulator but keep the selection, and the data just received,
+// in the viewer. The vehicle is then not held while the menu stays open.
+//-----------------------------------------------------------------------------
+void LLSelectMgr::releaseSimSelection()
+{
+    const LLUUID vehicle_id = mReleaseAfterProperties;
+    mReleaseAfterProperties.setNull();
+
+    // ObjectDeselect covers the whole selection. If anything else was added to
+    // it (Shift or Ctrl click), leave it all as a normal selection.
+    for (LLObjectSelection::iterator iter = mSelectedObjects->begin(); iter != mSelectedObjects->end(); ++iter)
+    {
+        LLViewerObject* object = (*iter)->getObject();
+        if (!object || object->getRootEdit()->getID() != vehicle_id) return;
+    }
+
+    // Send first: local-only nodes are filtered out of ObjectDeselect.
+    sendListToRegions("ObjectDeselect", packAgentAndSessionID, packObjectLocalID,
+                      logNoOp, NULL, SEND_INDIVIDUALS);
+
+    for (LLObjectSelection::iterator iter = mSelectedObjects->begin(); iter != mSelectedObjects->end(); ++iter)
+    {
+        (*iter)->mLocalOnly = true;
+        if (LLViewerObject* object = (*iter)->getObject())
+        {
+            object->setSelectedLocallyOnly(true);
+        }
+    }
+}
+
 //-----------------------------------------------------------------------------
 // Select just the object, not any other group members.
 //-----------------------------------------------------------------------------
@@ -571,12 +696,35 @@ LLObjectSelectionHandle LLSelectMgr::selectObjectAndFamily(LLViewerObject* obj, 
     // structure back.
     sendSelect();
 
-    // Stop the object from moving (this anticipates changes on the
-    // simulator in LLTask::userSelect)
-    root->setVelocity(LLVector3::zero);
-    root->setAcceleration(LLVector3::zero);
-    //root->setAngularVelocity(LLVector3::zero);
-    root->resetRot();
+    if (isLocalOnlyCandidate(root))
+    {
+        // ObjectSelect was filtered out: get name, owner and permissions
+        // from a request that does not select.
+        // Avatar menus need no object properties.
+        if (!root->isAvatar())
+        {
+            requestObjectPropertiesFamily(root);
+        }
+    }
+    else
+    {
+        // Stop the object from moving (this anticipates changes on the
+        // simulator in LLTask::userSelect)
+        root->setVelocity(LLVector3::zero);
+        root->setAcceleration(LLVector3::zero);
+        //root->setAngularVelocity(LLVector3::zero);
+        root->resetRot();
+    }
+
+    // This was the one real selection of this vehicle: later right-clicks stay
+    // local. It is released when the properties arrive, unless other objects
+    // were added to the selection.
+    if (mContextMenuSelect && !root->isAvatar() && !root->isAttachment()
+        && isProtectedVehicle(root)
+        && mTextSelectionDone.insert(root->getID()).second)
+    {
+        mReleaseAfterProperties = root->getID();
+    }
 
     // leave component mode
     if (gSavedSettings.getBOOL("EditLinkedParts"))
@@ -894,9 +1042,11 @@ void LLSelectMgr::deselectObjectAndFamily(LLViewerObject* object, bool send_to_s
     }
 
     object->addThisAndAllChildren(objects);
+    LLSelectNode* root_node = mSelectedObjects->findNode(object);
+    const bool local_only = root_node && root_node->mLocalOnly;
     remove(objects);
 
-    if (!send_to_sim) return;
+    if (!send_to_sim || local_only) return;
 
     //-----------------------------------------------------------
     // Inform simulator of deselection
@@ -950,11 +1100,18 @@ void LLSelectMgr::deselectObjectOnly(LLViewerObject* object, bool send_to_sim)
     if (!object) return;
     if (!object->isSelected() ) return;
 
-    // Zap the angular velocity, as the sim will set it to zero
-    object->setAngularVelocity( 0,0,0 );
-    object->setVelocity( 0,0,0 );
+    LLSelectNode* node = mSelectedObjects->findNode(object);
+    const bool local_only = node && node->mLocalOnly;
 
-    if (send_to_sim)
+    // Zap the angular velocity, as the sim will set it to zero. A local-only
+    // selection leaves the motion alone.
+    if (!local_only)
+    {
+        object->setAngularVelocity( 0,0,0 );
+        object->setVelocity( 0,0,0 );
+    }
+
+    if (send_to_sim && !local_only)
     {
         LLViewerRegion* region = object->getRegion();
         gMessageSystem->newMessageFast(_PREHASH_ObjectDeselect);
@@ -995,6 +1152,7 @@ void LLSelectMgr::addAsFamily(std::vector<LLViewerObject*>& objects, bool add_to
         if (!objectp->isSelected())
         {
             LLSelectNode *nodep = new LLSelectNode(objectp, true);
+            nodep->mLocalOnly = isLocalOnlyCandidate(objectp);
             if (add_to_end)
             {
                 mSelectedObjects->addNodeAtEnd(nodep);
@@ -1004,6 +1162,7 @@ void LLSelectMgr::addAsFamily(std::vector<LLViewerObject*>& objects, bool add_to
                 mSelectedObjects->addNode(nodep);
             }
             objectp->setSelected(true);
+            objectp->setSelectedLocallyOnly(nodep->mLocalOnly);
 
             if (objectp->getNumTEs() > 0)
             {
@@ -4897,6 +5056,8 @@ void LLSelectMgr::sendSelect()
 
 void LLSelectMgr::deselectAll()
 {
+    mReleaseAfterProperties.setNull();
+
     if (!mSelectedObjects->getNumNodes())
     {
         return;
@@ -4906,6 +5067,7 @@ void LLSelectMgr::deselectAll()
     for (LLObjectSelection::iterator iter = mSelectedObjects->begin();
          iter != mSelectedObjects->end(); iter++ )
     {
+        if ((*iter)->mLocalOnly) continue;
         LLViewerObject *objectp = (*iter)->getObject();
         objectp->setAngularVelocity( 0,0,0 );
         objectp->setVelocity( 0,0,0 );
@@ -4937,6 +5099,7 @@ void LLSelectMgr::deselectAllForStandingUp()
     for (LLObjectSelection::iterator iter = mSelectedObjects->begin();
          iter != mSelectedObjects->end(); iter++ )
     {
+        if ((*iter)->mLocalOnly) continue;
         LLViewerObject *objectp = (*iter)->getObject();
         objectp->setAngularVelocity( 0,0,0 );
         objectp->setVelocity( 0,0,0 );
@@ -5802,6 +5965,20 @@ void LLSelectMgr::sendListToRegions(LLObjectSelectionHandle selected_handle,
         LL_ERRS() << "Bad send type " << send_type << " passed to SendListToRegions()" << LL_ENDL;
     }
 
+    // Never tell the simulator about nodes that are only selected locally.
+    if (message_name == "ObjectSelect" || message_name == "ObjectDeselect")
+    {
+        std::queue<LLSelectNode*> filtered;
+        for (; !nodes_to_send.empty(); nodes_to_send.pop())
+        {
+            if (!nodes_to_send.front()->mLocalOnly)
+            {
+                filtered.push(nodes_to_send.front());
+            }
+        }
+        nodes_to_send.swap(filtered);
+    }
+
     // bail if nothing selected
     if (nodes_to_send.empty())
     {
@@ -5923,6 +6100,7 @@ void LLSelectMgr::processObjectProperties(LLMessageSystem* msg, void** user_data
 {
     S32 i;
     S32 count = msg->getNumberOfBlocksFast(_PREHASH_ObjectData);
+    bool release_selection = false;
     for (i = 0; i < count; i++)
     {
         LLUUID id;
@@ -5978,6 +6156,7 @@ void LLSelectMgr::processObjectProperties(LLMessageSystem* msg, void** user_data
         msg->getStringFast(_PREHASH_ObjectData, _PREHASH_TouchName, touch_name, i);
         std::string sit_name;
         msg->getStringFast(_PREHASH_ObjectData, _PREHASH_SitName, sit_name, i);
+        LLSelectMgr::getInstance()->rememberActionNames(id, touch_name, sit_name);
 
         //unpack TE IDs
         uuid_vec_t texture_ids;
@@ -6113,6 +6292,11 @@ void LLSelectMgr::processObjectProperties(LLMessageSystem* msg, void** user_data
             node->mInventorySerial = inv_serial;
             node->mSitName.assign(sit_name);
             node->mTouchName.assign(touch_name);
+
+            if (id == LLSelectMgr::getInstance()->mReleaseAfterProperties)
+            {
+                release_selection = true;
+            }
         }
 
         // Published objects need property updates even when not selected.
@@ -6122,6 +6306,12 @@ void LLSelectMgr::processObjectProperties(LLMessageSystem* msg, void** user_data
             ws_server->onObjectPropertyChanged(id, name, desc, inv_serial);
             ws_server->onObjectPermissionsReceived(id, owner_id, owner_mask, next_owner_mask);
         }
+    }
+
+    // After the loop, so that every block of this message is stored first.
+    if (release_selection)
+    {
+        LLSelectMgr::getInstance()->releaseSimSelection();
     }
 
     dialog_refresh_all();
@@ -6193,6 +6383,28 @@ void LLSelectMgr::processObjectPropertiesFamily(LLMessageSystem* msg, void** use
             return (node->getObject() && node->getObject()->mID == mID);
         }
     } func(id);
+    LLSelectNode* local_node = LLSelectMgr::getInstance()->mSelectedObjects->getFirstNode(&func);
+    if (local_node && local_node->mLocalOnly)
+    {
+        local_node->mValid = true;
+        // This reply has no creator: keep the one a real selection delivered.
+        const LLUUID creator = local_node->mPermissions->getCreator();
+        local_node->mPermissions->init(creator, owner_id, last_owner_id, group_id);
+        local_node->mPermissions->initMasks(base_mask, owner_mask, everyone_mask, group_mask, next_owner_mask);
+        local_node->mSaleInfo = sale_info;
+        local_node->mCategory = category;
+        local_node->mName.assign(name);
+        local_node->mDescription.assign(desc);
+        const auto& action_names = LLSelectMgr::getInstance()->mActionNames;
+        auto remembered = action_names.find(id);
+        if (remembered != action_names.end())
+        {
+            local_node->mTouchName = remembered->second.first;
+            local_node->mSitName = remembered->second.second;
+        }
+        dialog_refresh_all();
+    }
+
     LLSelectNode* node = LLSelectMgr::getInstance()->mHoverObjects->getFirstNode(&func);
 
     if (node)
@@ -6836,6 +7048,7 @@ void LLSelectMgr::generateSilhouette(LLSelectNode* nodep, const LLVector3& view_
 LLSelectNode::LLSelectNode(LLViewerObject* object, bool glow)
 :   mObject(object),
     mIndividualSelection(false),
+    mLocalOnly(false),
     mTransient(false),
     mValid(false),
     mPermissions(new LLPermissions()),
@@ -6863,6 +7076,7 @@ LLSelectNode::LLSelectNode(const LLSelectNode& nodep)
 
     mValid = nodep.mValid;
     mTransient      = nodep.mTransient;
+    mLocalOnly      = nodep.mLocalOnly;
     mPermissions = new LLPermissions(*nodep.mPermissions);
     mSaleInfo = nodep.mSaleInfo;;
     mAggregatePerm = nodep.mAggregatePerm;

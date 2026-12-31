@@ -110,6 +110,12 @@ LLObjectSelectionHandle LLToolSelect::handleObjectSelection(const LLPickInfo& pi
     }
     else
     {
+        // A later deliberate selection (build tool etc.) must be a real one.
+        if (object->isSelected() && !LLSelectMgr::getInstance()->isContextMenuSelect())
+        {
+            LLSelectMgr::getInstance()->promoteLocalSelection();
+        }
+
         bool already_selected = object->isSelected();
 
         if (already_selected &&

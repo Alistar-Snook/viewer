@@ -292,6 +292,7 @@ LLViewerObject::LLViewerObject(const LLUUID &id, const LLPCode pcode, LLViewerRe
     mDead(false),
     mOrphaned(false),
     mUserSelected(false),
+    mSelectedLocallyOnly(false),
     mOnActiveList(false),
     mOnMap(false),
     mStatic(false),
@@ -779,6 +780,10 @@ bool LLViewerObject::isAnySelected() const
 void LLViewerObject::setSelected(bool sel)
 {
     mUserSelected = sel;
+    if (!sel)
+    {
+        mSelectedLocallyOnly = false;
+    }
     resetRot();
 
     if (!sel)
@@ -1011,6 +1016,9 @@ void LLViewerObject::removeChild(LLViewerObject *childp)
 
     if (childp->isSelected())
     {
+        // Read before deselecting, which clears the flag.
+        LLSelectMgr::ScopedFlag keep_local(LLSelectMgr::getInstance()->mKeepLocalOnly,
+                                           childp->isSelectedLocallyOnly());
         LLSelectMgr::getInstance()->deselectObjectAndFamily(childp);
         bool add_to_end = true;
         LLSelectMgr::getInstance()->selectObjectAndFamily(childp, add_to_end);
@@ -2488,7 +2496,7 @@ void LLViewerObject::idleUpdate(LLAgent &agent, const F64 &frame_time)
 {
     if (!mDead)
     {
-        if (!mStatic && sVelocityInterpolate && !isSelected())
+        if (!mStatic && sVelocityInterpolate && (!isSelected() || mSelectedLocallyOnly))
         {
             // calculate dt from last update
             F32 time_dilation = mRegionp ? mRegionp->getTimeDilation() : 1.0f;
