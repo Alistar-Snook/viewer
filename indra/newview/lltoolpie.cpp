@@ -1906,8 +1906,15 @@ bool LLToolPie::handleRightClickPick()
     // didn't click in any UI object, so must have clicked in the world
     LLViewerObject *object = mPick.getObject();
 
-    // Can't ignore children here.
-    LLToolSelect::handleObjectSelection(mPick, false, true);
+    // Repeated right-clicks on a vehicle of somebody else must not keep
+    // selecting it on the simulator, which would stop it. See
+    // isLocalOnlyCandidate() and releaseSimSelection() for when a right-click
+    // still does. This applies with build tools open too.
+    {
+        LLSelectMgr::ScopedFlag context_menu(LLSelectMgr::getInstance()->mContextMenuSelect, true);
+        // Can't ignore children here.
+        LLToolSelect::handleObjectSelection(mPick, false, true);
+    }
 
     // Spawn pie menu
     if (mPick.mPickType == LLPickInfo::PICK_LAND)

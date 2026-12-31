@@ -579,6 +579,9 @@ public:
     bool            permCopy() const;
     bool            permMove() const;
     bool            permTransfer() const;
+    void            setSelectedLocallyOnly(bool local) { mSelectedLocallyOnly = local; }
+    bool            isSelectedLocallyOnly() const      { return mSelectedLocallyOnly; }
+
     inline bool     flagUsePhysics() const          { return ((mFlags & FLAGS_USE_PHYSICS) != 0); }
     inline bool     flagObjectAnyOwner() const      { return ((mFlags & FLAGS_OBJECT_ANY_OWNER) != 0); }
     inline bool     flagObjectYouOwner() const      { return ((mFlags & FLAGS_OBJECT_YOU_OWNER) != 0); }
@@ -978,6 +981,7 @@ protected:
     bool            mDead;
     bool            mOrphaned;                  // This is an orphaned child
     bool            mUserSelected;              // Cached user select information
+    bool            mSelectedLocallyOnly;       // Selection the simulator was not told about
     bool            mOnActiveList;
     bool            mOnMap;                     // On the map.
     bool            mStatic;                    // Object doesn't move.

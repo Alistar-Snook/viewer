@@ -2132,6 +2132,9 @@ void LLViewerObjectList::findOrphans(LLViewerObject* objectp, U32 ip, U32 port)
         if (nodep && !nodep->mIndividualSelection)
         {
             // rebuild selection with orphans
+            LLSelectMgr::ScopedFlag keep_local(LLSelectMgr::getInstance()->mKeepLocalOnly,
+                                               objectp->isSelectedLocallyOnly());
+            LLSelectMgr::ScopedFlag rebuilding(LLSelectMgr::getInstance()->mRebuildingSelection, true);
             LLSelectMgr::getInstance()->deselectObjectAndFamily(objectp);
             LLSelectMgr::getInstance()->selectObjectAndFamily(objectp);
         }

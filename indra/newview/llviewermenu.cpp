@@ -3179,6 +3179,7 @@ bool enable_object_favorite(const LLSD& userdata)
 
 void handle_object_open()
 {
+    LLSelectMgr::getInstance()->promoteLocalSelection();
     LLFloaterReg::showInstance("openobject");
 }
 
@@ -3331,6 +3332,7 @@ void update_camera()
 
 void handle_object_edit()
 {
+    LLSelectMgr::getInstance()->promoteLocalSelection();
     update_camera();
 
     LLFloaterReg::showInstance("build");
@@ -3352,6 +3354,7 @@ void handle_object_edit()
 
 void handle_object_edit_gltf_material()
 {
+    LLSelectMgr::getInstance()->promoteLocalSelection();
     if (!LLFloaterReg::instanceVisible("build"))
     {
         handle_object_edit(); // does update_camera();
@@ -3420,6 +3423,7 @@ bool enable_attachment_touch(const LLUUID& inv_item_id)
 
 void handle_object_inspect()
 {
+    LLSelectMgr::getInstance()->promoteLocalSelection();
     LLObjectSelectionHandle selection = LLSelectMgr::getInstance()->getSelection();
     LLViewerObject* selected_objectp = selection->getFirstRootObject();
     if (selected_objectp)
@@ -3501,7 +3505,11 @@ bool enable_object_edit()
         enable = LLViewerParcelMgr::getInstance()->allowAgentBuild()
             || LLSelectMgr::getInstance()->getSelection()->isAttachment();
     }
-    else if (LLSelectMgr::getInstance()->selectGetAllValidAndObjectsFound())
+    // A local-only selection may have data for the root alone. Choosing Edit
+    // selects for real, which brings in the rest.
+    else if (LLSelectMgr::getInstance()->selectGetAllValidAndObjectsFound()
+        || (LLSelectMgr::getInstance()->hasLocalOnlySelection()
+            && LLSelectMgr::getInstance()->selectGetAllRootsValid()))
     {
         enable = true;
     }
@@ -5741,6 +5749,7 @@ void show_buy_currency(const char* extra)
 
 void handle_buy()
 {
+    LLSelectMgr::getInstance()->promoteLocalSelection();
     if (LLSelectMgr::getInstance()->getSelection()->isEmpty()) return;
 
     LLSaleInfo sale_info;

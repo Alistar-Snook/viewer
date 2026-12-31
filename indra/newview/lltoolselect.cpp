@@ -110,6 +110,13 @@ LLObjectSelectionHandle LLToolSelect::handleObjectSelection(const LLPickInfo& pi
     }
     else
     {
+        // A later deliberate selection (build tool etc.) must be a real one. A
+        // Shift or Ctrl click on a selected object removes it, so is left out.
+        if (object->isSelected() && !extend_select && !LLSelectMgr::getInstance()->isContextMenuSelect())
+        {
+            LLSelectMgr::getInstance()->promoteLocalSelection();
+        }
+
         bool already_selected = object->isSelected();
 
         if (already_selected &&

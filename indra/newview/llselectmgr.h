@@ -31,6 +31,7 @@
 #include "lleditmenuhandler.h"
 #include "llundo.h"
 #include "lluuid.h"
+#include <map>
 #include "llpointer.h"
 #include "llsafehandle.h"
 #include "llsaleinfo.h"
@@ -207,6 +208,7 @@ public:
 public:
     bool            mIndividualSelection;       // For root objects and objects individually selected
 
+    bool            mLocalOnly;         // highlighted in the viewer, not selected on the simulator
     bool            mTransient;
     bool            mValid;             // is extra information valid?
     LLPermissions*  mPermissions;
@@ -822,6 +824,48 @@ public:
     //void sendDehinge();
     void sendSelect();
 
+    // Sets a selection flag for the lifetime of the scope.
+    class ScopedFlag
+    {
+    public:
+        ScopedFlag(bool& flag, bool value) : mFlag(flag), mPrevious(flag) { mFlag = value; }
+        ~ScopedFlag() { mFlag = mPrevious; }
+    private:
+        bool& mFlag;
+        bool  mPrevious;
+    };
+    // Set only while a right-click is choosing its context menu target.
+    bool mContextMenuSelect = false;
+    // Set while re-building a selection that was local-only, so it stays local.
+    bool mKeepLocalOnly = false;
+    // Set while a selection is removed only to be added again.
+    bool mRebuildingSelection = false;
+
+    bool hasLocalOnlySelection();
+    // Turn a local-only selection into a real one (Edit, Edit PBR material,
+    // Inspect, Open, Buy, or a click with a tool that selects).
+    void promoteLocalSelection();
+    bool isContextMenuSelect() const    { return mContextMenuSelect; }
+    bool isLocalOnlyCandidate(LLViewerObject* object) const;
+    bool isProtectedVehicle(LLViewerObject* root) const;
+
+private:
+    // Vehicles that have had their one real right-click selection. Kept for the
+    // session, or until the remembered texts below are discarded.
+    uuid_set_t mTextSelectionDone;
+    // Root whose real selection is to be released when its properties arrive.
+    LLUUID mReleaseAfterProperties;
+    void releaseSimSelection();
+    void cancelPendingRelease(const LLViewerObject* removed);
+    // Creators of those vehicles. A local-only selection cannot request them.
+    std::map<LLUUID, LLUUID> mKnownCreators;
+
+    // Custom Touch and Sit texts, by object. Only a real selection delivers
+    // them, so they are kept for later local-only selections.
+    std::map<LLUUID, std::pair<std::string, std::string> > mActionNames;
+    void rememberActionNames(const LLUUID& id, const std::string& touch_name, const std::string& sit_name);
+
+public:
     void requestObjectPropertiesFamily(LLViewerObject* object); // asks sim for creator, permissions, resources, etc.
     static void processObjectProperties(LLMessageSystem *mesgsys, void **user_data);
     static void processObjectPropertiesFamily(LLMessageSystem *mesgsys, void **user_data);
